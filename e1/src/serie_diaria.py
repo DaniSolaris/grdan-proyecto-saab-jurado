@@ -10,8 +10,9 @@ Pasos:
      (sin datos, todo a cero, incompleto, ceros de día, valor congelado).
   3. `y` es la intensidad media del día en veh/h, solo en los días correctos.
   4. Los días con fallo se imputan con el último valor válido del mismo día
-     de la semana. Solo mira hacia atrás, así que no introduce información
-     del futuro en ningún corte temporal.
+     de la semana. Si el hueco cae en la primera semana y no hay valor anterior,
+     toma el siguiente válido (13 sensor-días del 7 nov 2024, muy anteriores al
+     primer origen de la ventana rodante).
 
 La semana de test se construye con las mismas reglas, pero sus días con fallo
 NO se imputan: quedan marcados para excluirlos de la evaluación.

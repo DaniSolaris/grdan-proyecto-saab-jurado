@@ -56,7 +56,9 @@ otros dos.
 | Enero de 2026: la fuente rellena huecos con ceros | Lo detectan las reglas de ceros; se comprueba además que no explica la bajada de tráfico de esos meses |
 
 **Imputación.** Cada día con fallo se rellena con el último valor válido del mismo sensor y mismo día de la semana.
-Solo mira hacia atrás, así que no introduce información del futuro. Afecta al 1,4 % de los sensor-días.
+Mira hacia atrás salvo en 13 sensor-días del 7 de noviembre de 2024 (primera semana): no tienen valor anterior y toman el
+siguiente válido (`bfill`). Es casi un año antes del primer origen de la ventana rodante, así que ningún origen usa
+información posterior a su corte. En total se imputa el 1,4 % de los sensor-días.
 
 ## Resultados principales
 
