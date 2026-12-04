@@ -11,6 +11,8 @@ automático, evaluados todos igual.
 | Fichero | Qué hace |
 |---|---|
 | `notebooks/e2_modelos.ipynb` | Notebook de la entrega, ejecutado. Bloques A a E del enunciado |
+| `notebooks/e2_prophet.ipynb` | Extra, fuera de la rúbrica: Prophet con el mismo esquema de evaluación |
+| `src/comun.py` | Reglas de evaluación, calendario y LightGBM de `e2_modelos.ipynb`, para los notebooks de extras |
 
 El notebook reutiliza `e1/src/serie_diaria.py` para construir la serie diaria. Los datos no se versionan.
 
@@ -72,3 +74,28 @@ evaluar. La semana de prueba (25–31 de octubre de 2026) se mira una sola vez, 
 | Escalado por serie del objetivo | Los sensores van de 20 a 1.500 veh/h |
 | Solo variables conocidas de antemano | Calendario y festivos; sin meteorología, así que no hay oráculo |
 | No se modifican los datos del sensor 11018 ni los de enero de 2026 | Se diagnostican en A.3 y se avisa |
+
+## Extra: Prophet
+
+`notebooks/e2_prophet.ipynb` prueba Prophet (un modelo por sensor) con el mismo examen: 52 orígenes, 7 días y sin contar los días
+imputados. Recalcula el listón y el LightGBM y comprueba que salen las mismas cifras que en el notebook principal.
+
+```bash
+uv sync --extra prophet     # añade Prophet al entorno; el notebook principal no lo necesita
+```
+
+Tarda unos 6 minutos en un portátil de 12 núcleos.
+
+| Modelo | MASE medio (200 sensores) | MASE mediano | MASE del total |
+|---|---|---|---|
+| Seasonal naïve (listón) | 1,02 | 0,97 | 0,96 |
+| Prophet como viene | 1,45 | 1,23 | 1,39 |
+| Prophet + ciclo anual + festivos | 0,89 | 0,61 | 0,50 |
+| ARIMA + festivos | 0,76 | 0,69 | 0,60 |
+| LightGBM con festivos | 0,70 | 0,58 | 0,40 |
+
+- **No cambia la recomendación.** Prophet no mejora al ARIMA con festivos ni alcanza al LightGBM en los 200 sensores.
+- **Necesita el ciclo anual y los festivos.** Como viene, es peor que el listón.
+- **Va bien en series regulares** (segundo mejor en el total de la ciudad) **y mal en las irregulares** (peor que el listón en los
+  77 sensores difíciles).
+- Estima el mismo efecto de un festivo que el ARIMA: en torno al 40 % menos de tráfico.

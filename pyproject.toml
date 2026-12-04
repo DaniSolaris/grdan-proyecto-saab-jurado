@@ -18,3 +18,8 @@ dependencies = [
     "statsmodels>=0.15.0",
     "utilsforecast>=0.2",
 ]
+
+[project.optional-dependencies]
+prophet = [
+    "prophet>=1.5.0",
+]
