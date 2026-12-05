@@ -1,4 +1,4 @@
-"""Piezas comunes de los notebooks de extras de E2 (Prophet y, más adelante, modelos fundacionales).
+"""Piezas comunes de los notebooks de extras de E2 (Prophet y modelos fundacionales).
 
 Son las mismas reglas de `e2/notebooks/e2_modelos.ipynb`, copiadas aquí para no repetirlas en cada notebook:
 el esquema de evaluación (B.0), el calendario de festivos (B.4) y el modelo global LightGBM (C.1 y C.3).
@@ -9,12 +9,8 @@ import time
 from functools import partial
 from pathlib import Path
 
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from mlforecast import MLForecast
-from mlforecast.lag_transforms import RollingMean
-from mlforecast.target_transforms import LocalStandardScaler
 from statsforecast import StatsForecast
 from statsforecast.models import SeasonalNaive
 from utilsforecast.evaluation import evaluate
@@ -108,8 +104,14 @@ def datos_lightgbm(train: pd.DataFrame, cal: pd.DataFrame) -> pd.DataFrame:
             .sort_values(["unique_id", "ds"], ignore_index=True))
 
 
-def modelo_global() -> MLForecast:
+def modelo_global():
     """El LightGBM recomendado en E2: retardos de 7 a 28 días, medias móviles desplazadas, calendario y escalado por serie."""
+    # LightGBM se carga aquí y no al principio: en macOS no puede compartir proceso con PyTorch (dos copias de OpenMP).
+    import lightgbm as lgb
+    from mlforecast import MLForecast
+    from mlforecast.lag_transforms import RollingMean
+    from mlforecast.target_transforms import LocalStandardScaler
+
     return MLForecast(models={"LightGBM": lgb.LGBMRegressor(**PARAMS)}, freq="D", lags=RETARDOS,
                       lag_transforms={7: [RollingMean(7), RollingMean(28)]}, date_features=["dayofweek", "month"],
                       target_transforms=[LocalStandardScaler()])
@@ -120,3 +122,19 @@ def rodante_lightgbm(datos: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     t0 = time.perf_counter()
     pred = modelo_global().cross_validation(datos, n_windows=N_VENTANAS, h=H, step_size=PASO, static_features=[], weight_col="peso")
     return pred[[*CLAVES, "LightGBM"]], time.perf_counter() - t0
+
+
+def semana_lightgbm(datos: pd.DataFrame, cal: pd.DataFrame) -> pd.DataFrame:
+    """Ajusta el LightGBM con todo `datos` y predice los 7 días siguientes (la semana de prueba de D.6)."""
+    final = modelo_global().fit(datos, static_features=[], weight_col="peso")
+    futuro = final.make_future_dataframe(H).merge(cal[["ds", *VARIABLES_CAL]], on="ds")
+    return final.predict(H, X_df=futuro)
+
+
+def en_proceso_aparte(funcion, *args):
+    """Ejecuta `funcion(*args)` en un proceso nuevo. Para usar el LightGBM desde un notebook que ha cargado PyTorch."""
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(1, mp_context=mp.get_context("spawn")) as ejecutor:
+        return ejecutor.submit(funcion, *args).result()

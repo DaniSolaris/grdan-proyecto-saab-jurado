@@ -23,3 +23,7 @@ dependencies = [
 prophet = [
     "prophet>=1.5.0",
 ]
+fundacionales = [
+    "chronos-forecasting>=3.0.0",
+    "timesfm[torch]>=3.0.2",
+]

@@ -12,6 +12,7 @@ automático, evaluados todos igual.
 |---|---|
 | `notebooks/e2_modelos.ipynb` | Notebook de la entrega, ejecutado. Bloques A a E del enunciado |
 | `notebooks/e2_prophet.ipynb` | Extra, fuera de la rúbrica: Prophet con el mismo esquema de evaluación |
+| `notebooks/e2_fundacionales.ipynb` | Extra, fuera de la rúbrica: Chronos-2 y TimesFM con el mismo esquema de evaluación |
 | `src/comun.py` | Reglas de evaluación, calendario y LightGBM de `e2_modelos.ipynb`, para los notebooks de extras |
 
 El notebook reutiliza `e1/src/serie_diaria.py` para construir la serie diaria. Los datos no se versionan.
@@ -99,3 +100,33 @@ Tarda unos 6 minutos en un portátil de 12 núcleos.
 - **Va bien en series regulares** (segundo mejor en el total de la ciudad) **y mal en las irregulares** (peor que el listón en los
   77 sensores difíciles).
 - Estima el mismo efecto de un festivo que el ARIMA: en torno al 40 % menos de tráfico.
+
+## Extra: modelos fundacionales (Chronos y TimesFM)
+
+`notebooks/e2_fundacionales.ipynb` prueba dos modelos ya entrenados por otros, **sin ajustarlos a nuestros datos**: Chronos-2
+(Amazon) y TimesFM 3.0 (Google). Cada uno, sin festivos y con festivos, con el mismo examen. Recalcula el listón y el LightGBM y
+comprueba que salen las mismas cifras que en el notebook principal.
+
+```bash
+uv sync --extra fundacionales     # añade PyTorch, Chronos y TimesFM; el notebook principal no los necesita
+```
+
+- La primera vez se descargan los pesos de Hugging Face (1,7 GB). No se envía ningún dato.
+- Tarda unos 13 minutos en un portátil de 12 núcleos con tarjeta gráfica.
+- Para tener los dos extras a la vez: `uv sync --extra prophet --extra fundacionales`.
+
+| Modelo | MASE medio (200 sensores) | MASE mediano | MASE en semanas con festivo | MASE del total |
+|---|---|---|---|---|
+| Seasonal naïve (listón) | 1,02 | 0,97 | 1,61 | 0,96 |
+| LightGBM con festivos | 0,70 | 0,58 | 0,71 | 0,40 |
+| Chronos-2 sin festivos | 0,71 | 0,67 | 1,02 | 0,59 |
+| **Chronos-2 + festivos** | **0,63** | **0,56** | 0,73 | 0,41 |
+| TimesFM + festivos | 0,65 | 0,57 | 0,82 | 0,49 |
+
+- **Con festivos, los dos superan al LightGBM en los 200 sensores**, sobre todo en las semanas normales, en los sensores
+  difíciles y en los primeros días del horizonte.
+- **Sin festivos fallan en las semanas con festivo**, como el resto de modelos: el calendario sigue siendo imprescindible.
+- **El LightGBM sigue siendo el mejor en las semanas con festivo** y empata con Chronos-2 en el total de la ciudad.
+- **La recomendación entregada en E2 no se modifica.** Chronos-2 con festivos queda como candidato para el informe final, con
+  límites: no sabemos con qué datos se entrenó, es una caja negra y depende de unos pesos externos. Los de TimesFM 3.0 son solo
+  para uso no comercial.
